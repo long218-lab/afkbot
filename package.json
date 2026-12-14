@@ -1,0 +1,13 @@
+{
+  "name": "afk-bot",
+  "version": "1.0.0",
+  "description": "Bot AFK tu vao server Minecraft de giu server online",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "mineflayer": "^4.25.0",
+    "express": "^4.19.2"
+  }
+}
