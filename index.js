@@ -56,9 +56,15 @@ function createBot() {
     return
   }
 
+  // Cờ đánh dấu đã gửi lệnh nào rồi, để không gửi trùng từ 2 nguồn
+  // (tin nhắn server + hẹn giờ chủ động) trong cùng một lần vào server
+  let registerSent = false
+  let loginSent = false
+
   bot.once('spawn', () => {
     console.log('✅ Bot đã vào server!')
-    tryAuthLogin(bot)
+    registerSent = false
+    loginSent = false
     startAntiAfk(bot)
   })
 
@@ -67,14 +73,34 @@ function createBot() {
     const text = jsonMsg.toString().toLowerCase()
     console.log('💬', jsonMsg.toString())
 
-    if (text.includes('register') || text.includes('đăng ký')) {
+    if (!registerSent && (text.includes('register') || text.includes('đăng ký'))) {
+      registerSent = true
       bot.chat(`/register ${AUTH_PASSWORD} ${AUTH_PASSWORD}`)
       console.log('📝 Đã gửi lệnh /register')
-    } else if (text.includes('login') || text.includes('đăng nhập')) {
+    } else if (!loginSent && (text.includes('login') || text.includes('đăng nhập'))) {
+      loginSent = true
       bot.chat(`/login ${AUTH_PASSWORD}`)
       console.log('🔑 Đã gửi lệnh /login')
     }
   })
+
+  // Nếu sau 6 giây server vẫn chưa gửi tin nhắn nhắc nào (một số plugin
+  // chỉ hiện trên actionbar/title, bot không đọc được), tự gõ dự phòng
+  setTimeout(() => {
+    if (!registerSent) {
+      registerSent = true
+      bot.chat(`/register ${AUTH_PASSWORD} ${AUTH_PASSWORD}`)
+      console.log('📝 (dự phòng) Đã gửi lệnh /register')
+    }
+  }, 6000)
+
+  setTimeout(() => {
+    if (!loginSent) {
+      loginSent = true
+      bot.chat(`/login ${AUTH_PASSWORD}`)
+      console.log('🔑 (dự phòng) Đã gửi lệnh /login')
+    }
+  }, 9000)
 
   bot.on('kicked', (reason) => {
     scheduleReconnect('Bị kick: ' + JSON.stringify(reason))
@@ -87,19 +113,6 @@ function createBot() {
   bot.on('end', () => {
     scheduleReconnect('Mất kết nối')
   })
-}
-
-// Tên bot này chưa có tài khoản trên server, nên gõ /register trước,
-// rồi /login sau vài giây. Chủ động gõ sau khi spawn, phòng khi server
-// không gửi tin nhắn nhắc (một số plugin chỉ hiện trên actionbar/title)
-function tryAuthLogin(bot) {
-  setTimeout(() => {
-    bot.chat(`/register ${AUTH_PASSWORD} ${AUTH_PASSWORD}`)
-  }, 2000)
-
-  setTimeout(() => {
-    bot.chat(`/login ${AUTH_PASSWORD}`)
-  }, 4500)
 }
 
 // Di chuyển "có nhận thức nhẹ": trước khi bước, kiểm tra khối ngay phía
@@ -144,7 +157,7 @@ function startAntiAfk(bot) {
     } catch (e) {
       // bỏ qua lỗi nhỏ
     }
-  }, 20000) // mỗi 20 giây
+  }, 3000) // mỗi 3 giây
 }
 
 createBot()
